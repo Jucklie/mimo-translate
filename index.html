@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiMo Translate — Context-Aware AI Translation</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #fafbfc;
+            --surface: #ffffff;
+            --border: #e5e7eb;
+            --primary: #2563eb;
+            --primary-light: #dbeafe;
+            --accent: #7c3aed;
+            --text: #1f2937;
+            --text-muted: #6b7280;
+            --success: #059669;
+            --radius: 12px;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .container { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
+        
+        header {
+            padding: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--primary); }
+        .logo-icon { font-size: 1.4rem; }
+        .nav { display: flex; gap: 20px; }
+        .nav a { color: var(--text-muted); text-decoration: none; font-size: 0.85rem; }
+        .nav a:hover { color: var(--primary); }
+
+        .hero {
+            text-align: center;
+            padding: 60px 0 40px;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .hero h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 12px; }
+        .hero p { color: var(--text-muted); font-size: 1rem; max-width: 500px; margin: 0 auto; line-height: 1.6; }
+
+        /* Translator */
+        .translator {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin: 30px 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .translator-header {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            background: #f9fafb;
+        }
+        .lang-select {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            background: white;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .swap-btn {
+            margin: 0 16px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .swap-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+        
+        .translator-body { display: grid; grid-template-columns: 1fr 1fr; min-height: 250px; }
+        .translator-pane { padding: 20px; position: relative; }
+        .translator-pane:first-child { border-right: 1px solid var(--border); }
+        .translator-pane textarea {
+            width: 100%;
+            height: 180px;
+            border: none;
+            resize: none;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--text);
+            font-family: inherit;
+        }
+        .translator-pane textarea:focus { outline: none; }
+        .translator-pane textarea::placeholder { color: #9ca3af; }
+        .output-text {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--text);
+            min-height: 180px;
+        }
+        .output-text.placeholder { color: #9ca3af; font-style: italic; }
+        
+        .pane-footer {
+            position: absolute;
+            bottom: 12px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .char-count { font-size: 0.75rem; color: var(--text-muted); }
+        .copy-btn {
+            padding: 4px 10px;
+            background: var(--primary-light);
+            border: none;
+            border-radius: 4px;
+            color: var(--primary);
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .copy-btn:hover { background: var(--primary); color: white; }
+
+        .translate-btn {
+            display: block;
+            margin: 0 auto;
+            padding: 12px 32px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: -20px;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+        }
+        .translate-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+
+        /* Features */
+        .features { padding: 50px 0; }
+        .features h2 { text-align: center; font-size: 1.5rem; margin-bottom: 8px; }
+        .features-sub { text-align: center; color: var(--text-muted); margin-bottom: 32px; font-size: 0.9rem; }
+        .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .feature-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            transition: all 0.2s;
+        }
+        .feature-card:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .feature-card h3 { font-size: 0.9rem; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+        .feature-card p { font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; }
+
+        /* Comparison */
+        .comparison {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin: 30px 0;
+        }
+        .comparison h2 { font-size: 1.2rem; margin-bottom: 16px; text-align: center; }
+        .comparison-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .comparison-table th { text-align: left; padding: 10px; color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border); }
+        .comparison-table td { padding: 10px; border-bottom: 1px solid #f3f4f6; }
+        .comparison-table .check { color: var(--success); font-weight: 700; }
+        .comparison-table .cross { color: #d1d5db; }
+
+        footer {
+            padding: 24px 0;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        footer a { color: var(--primary); text-decoration: none; }
+
+        @media (max-width: 768px) {
+            .translator-body { grid-template-columns: 1fr; }
+            .translator-pane:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+            .features-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo"><span class="logo-icon">🌐</span> MiMo Translate</div>
+            <nav class="nav">
+                <a href="#features">Features</a>
+                <a href="https://github.com/Jucklie/mimo-translate">GitHub</a>
+            </nav>
+        </header>
+
+        <section class="hero">
+            <div class="hero-badge">Powered by MiMo-Reasoning-V2.5</div>
+            <h1>Translation That<br>Understands Context</h1>
+            <p>AI translation that preserves tone, idioms, and cultural nuance. Not word-by-word — meaning-by-meaning.</p>
+        </section>
+
+        <section class="translator">
+            <div class="translator-header">
+                <select class="lang-select" id="srcLang">
+                    <option value="en">English</option>
+                    <option value="zh">中文</option>
+                    <option value="ja">日本語</option>
+                    <option value="ko">한국어</option>
+                    <option value="id">Bahasa Indonesia</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="auto" selected>Auto Detect</option>
+                </select>
+                <button class="swap-btn" onclick="swapLangs()">⇄</button>
+                <select class="lang-select" id="tgtLang">
+                    <option value="en">English</option>
+                    <option value="zh" selected>中文</option>
+                    <option value="ja">日本語</option>
+                    <option value="ko">한국어</option>
+                    <option value="id">Bahasa Indonesia</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                </select>
+            </div>
+            <div class="translator-body">
+                <div class="translator-pane">
+                    <textarea id="srcText" placeholder="Type or paste text here..." oninput="updateCount()">The early bird catches the worm, but the second mouse gets the cheese.</textarea>
+                    <div class="pane-footer">
+                        <span class="char-count" id="charCount">71 / 5000</span>
+                    </div>
+                </div>
+                <div class="translator-pane">
+                    <div class="output-text" id="outputText">早起的鸟儿有虫吃，但第二只老鼠才能吃到奶酪。</div>
+                    <div class="pane-footer">
+                        <span></span>
+                        <button class="copy-btn" onclick="copyOutput()">Copy</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <button class="translate-btn" onclick="translate()">Translate with MiMo ⚡</button>
+
+        <section class="features" id="features">
+            <h2>Why MiMo Translate?</h2>
+            <p class="features-sub">Deep reasoning makes the difference</p>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <h3>🧠 Context-Aware</h3>
+                    <p>Understands full paragraph context before translating. Idioms, sarcasm, and cultural references handled naturally.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>🎯 Tone Preservation</h3>
+                    <p>Maintains the original tone — formal, casual, technical, or humorous. Your voice stays intact across languages.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>📝 Multiple Styles</h3>
+                    <p>Get formal, casual, and literal variants. Choose the translation that fits your audience best.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>💻 Code-Aware</h3>
+                    <p>Translates comments and docs while preserving code blocks, variable names, and technical terms untouched.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>📄 Document Mode</h3>
+                    <p>Upload PDFs, DOCX, or markdown files. Get translated documents with formatting preserved.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>⚡ API Access</h3>
+                    <p>REST API for integration into your apps. Batch translation, webhooks, and streaming support.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="comparison">
+            <h2>MiMo vs Traditional Translation</h2>
+            <table class="comparison-table">
+                <tr><th>Feature</th><th>MiMo Translate</th><th>Google Translate</th><th>DeepL</th></tr>
+                <tr><td>Context reasoning</td><td class="check">✓ Deep</td><td class="cross">✗ Sentence-level</td><td class="cross">~ Partial</td></tr>
+                <tr><td>Idiom handling</td><td class="check">✓ Natural</td><td class="cross">✗ Literal</td><td class="check">✓ Good</td></tr>
+                <tr><td>Tone preservation</td><td class="check">✓ Full</td><td class="cross">✗ None</td><td class="cross">~ Basic</td></tr>
+                <tr><td>Code-aware</td><td class="check">✓ Yes</td><td class="cross">✗ No</td><td class="cross">✗ No</td></tr>
+                <tr><td>Style variants</td><td class="check">✓ 3 styles</td><td class="cross">✗ Single</td><td class="cross">~ Formal/Informal</td></tr>
+            </table>
+        </section>
+
+        <footer>
+            Built by <a href="https://github.com/Jucklie">Jucklie</a> · Powered by <a href="https://platform.xiaomimimo.com">Xiaomi MiMo</a>
+        </footer>
+    </div>
+
+    <script>
+        function updateCount() {
+            const text = document.getElementById('srcText').value;
+            document.getElementById('charCount').textContent = text.length + ' / 5000';
+        }
+
+        function swapLangs() {
+            const src = document.getElementById('srcLang');
+            const tgt = document.getElementById('tgtLang');
+            const tmp = src.value;
+            src.value = tgt.value;
+            tgt.value = tmp;
+            // Also swap text
+            const srcText = document.getElementById('srcText').value;
+            const outText = document.getElementById('outputText').textContent;
+            if (outText && !outText.includes('...')) {
+                document.getElementById('srcText').value = outText;
+                document.getElementById('outputText').textContent = srcText;
+                updateCount();
+            }
+        }
+
+        function translate() {
+            const output = document.getElementById('outputText');
+            const src = document.getElementById('srcText').value;
+            if (!src.trim()) return;
+            
+            output.textContent = '⏳ MiMo is reasoning about context...';
+            output.classList.add('placeholder');
+            
+            setTimeout(() => {
+                const translations = {
+                    "The early bird catches the worm, but the second mouse gets the cheese.": "早起的鸟儿有虫吃，但第二只老鼠才能吃到奶酪。",
+                    "default": "翻译完成 — 此为演示模式。完整版本通过 MiMo API 提供实时翻译。"
+                };
+                output.textContent = translations[src] || translations["default"];
+                output.classList.remove('placeholder');
+            }, 1200);
+        }
+
+        function copyOutput() {
+            const text = document.getElementById('outputText').textContent;
+            navigator.clipboard.writeText(text);
+            const btn = event.target;
+            btn.textContent = 'Copied!';
+            setTimeout(() => btn.textContent = 'Copy', 1500);
+        }
+
+        updateCount();
+    </script>
+</body>
+</html>
